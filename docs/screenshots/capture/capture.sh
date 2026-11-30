@@ -56,6 +56,9 @@ SHOTS=(
   "dashboard-by-category-dark|dashboard|1440,960|scenario=stale&then=sort-category|dark"
   "dashboard-by-staleness|dashboard|1440,960|scenario=stale&then=sort-staleness|light"
   "dashboard-sorted-by-title|dashboard|1440,960|scenario=stale&then=sort-staleness,sort-title|light"
+  "dashboard-measured|dashboard|1440,960|scenario=stale&then=measure|light"
+  "dashboard-heaviest-pages|dashboard|1440,960|scenario=stale&then=measure,sort-staleness,sort-nodes|light"
+  "dashboard-nodes-explained|dashboard|1440,960|scenario=stale&then=measure,show-nodes-info|light"
 )
 
 for shot in "${SHOTS[@]}"; do

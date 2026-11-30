@@ -163,8 +163,16 @@ button:focus-visible,
   color: var(--badge-fg);
 }
 
-/* Row actions stay in their column and appear on hover/focus. */
-.row-actions { display: inline-flex; gap: 4px; visibility: hidden; vertical-align: middle; }
+/* Row actions stay in their column and appear on hover/focus. The fixed width keeps
+   the close button aligned on sleeping rows, which have no Discard button. */
+.row-actions {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 118px;
+  justify-content: flex-end;
+  visibility: hidden;
+  vertical-align: middle;
+}
 .trow:hover .row-actions,
 .trow:focus-within .row-actions { visibility: visible; }
 
@@ -260,6 +268,7 @@ body.dashboard .group-header { padding-left: 20px; }
 .tab-table col.c-domain { width: 210px; }
 .tab-table col.c-category { width: 120px; }
 .tab-table col.c-badges { width: 240px; }
+.tab-table col.c-nodes { width: 100px; }
 .tab-table col.c-untouched { width: 120px; }
 .tab-table col.c-actions { width: 170px; }
 
@@ -275,6 +284,56 @@ body.dashboard .group-header { padding-left: 20px; }
 }
 .tab-table .c-icon { padding-left: 20px; padding-right: 8px; }
 .tab-table td.c-category { color: var(--muted); }
+
+/* "i" icon in a column header, with its tooltip. The header cell has to let the
+   tooltip escape, so this one column opts out of the shared overflow clipping. */
+.tab-table th.c-nodes { overflow: visible; }
+
+.info { position: relative; display: inline-block; margin-left: 5px; }
+
+.info-btn {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+}
+.info-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.tip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -6px;
+  z-index: 3;
+  width: 300px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-bg, var(--bg));
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  color: var(--fg);
+  font-weight: normal;
+  text-align: left;
+  white-space: normal;
+}
+.info:hover .tip,
+.info:focus-within .tip { display: block; }
+
+.tip-line { display: block; }
+.tip-line + .tip-line { margin-top: 6px; color: var(--muted); }
+
+/* Node counts: right-aligned numbers, with heavy pages picked out. */
+.tab-table .c-nodes { text-align: right; font-variant-numeric: tabular-nums; }
+.tab-table td.c-nodes.is-heavy { color: var(--danger); font-weight: 600; }
+.tab-table td.c-nodes.is-unmeasured { color: var(--muted); }
 .tab-table .c-untouched {
   text-align: right;
   color: var(--muted);

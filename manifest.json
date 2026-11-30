@@ -3,7 +3,8 @@
   "name": "Tab Debt",
   "version": "1.0.0",
   "description": "A read-only inventory of your open tabs, grouped by domain, with duplicate cleanup.",
-  "permissions": ["tabs", "storage", "tabGroups", "bookmarks"],
+  "permissions": ["tabs", "storage", "tabGroups", "bookmarks", "scripting"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"
   },

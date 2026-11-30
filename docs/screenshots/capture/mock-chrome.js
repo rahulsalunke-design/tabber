@@ -79,7 +79,27 @@
 
   const savedUrls = RAW.filter((r) => r[3] && r[3].saved).map((r) => ({ url: r[0], title: r[1] }));
 
+  // Stand-in DOM node counts per domain, so "Measure pages" has something to show.
+  const NODES = {
+    'www.youtube.com': 4200, 'www.nytimes.com': 3600, 'www.figma.com': 3100,
+    'docs.google.com': 2800, 'en.wikipedia.org': 2600, 'mail.google.com': 2400,
+    'www.notion.so': 2200, 'calendar.google.com': 1900, 'stackoverflow.com': 1700,
+    'maps.google.com': 1500, 'developer.mozilla.org': 1400, 'medium.com': 1250,
+    'github.com': 1100, 'developer.chrome.com': 900, 'news.ycombinator.com': 380,
+  };
+  const nodesFor = (tabId) => {
+    const tab = tabs.find((t) => t.id === tabId);
+    if (!tab) throw new Error('no such tab');
+    const host = new URL(tab.url).hostname;
+    if (!(host in NODES)) throw new Error('cannot script this page');
+    return NODES[host] + (tabId % 7) * 23;
+  };
+
   window.chrome = {
+    permissions: { request: (_opts, cb) => cb(true), contains: (_o, cb) => cb(true) },
+    scripting: {
+      executeScript: async ({ target }) => [{ result: nodesFor(target.tabId) }],
+    },
     runtime: { getURL: (p) => 'chrome-extension://mock/' + p },
     storage: { local: { get: async () => ({}), set: async () => {}, remove: async () => {} } },
     bookmarks: {
@@ -103,6 +123,10 @@
     'confirm-archive': () => click('#archive-stale'),
     'sort-staleness': () => click('[data-sort="staleness"]'),
     'sort-category': () => click('[data-sort="category"]'),
+    measure: () => click('#measure-pages'),
+    'sort-nodes': () => click('th.c-nodes .th-sort'),
+    // The tooltip shows on focus as well as hover, which headless Chrome can do.
+    'show-nodes-info': () => document.querySelector('.info-btn')?.focus(),
     'sort-title': () => click('th.c-title .th-sort'),
   };
   window.addEventListener('load', () => {

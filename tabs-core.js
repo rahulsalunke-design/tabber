@@ -20,6 +20,7 @@ const state = {
   colSort: null, // { key, dir } from a dashboard column header; null = default order
   filters: { dupes: false, audio: false, discarded: false, stale7: false, stale14: false },
   collapsed: new Set(),
+  nodes: new Map(), // tabId -> DOM node count, filled in by Measure pages
 };
 
 let statusTimer = null;
@@ -106,6 +107,11 @@ const DAY_MS = 86400000;
 function daysUntouched(t) {
   return t._touched ? Math.floor(Math.max(0, Date.now() - t._touched) / DAY_MS) : null;
 }
+
+// Chrome gives extensions no per-tab memory figure. The one knowable thing is that a
+// discarded ("sleeping") tab has had its memory freed and reloads when you open it.
+// That's the exception, so it's a badge; every other tab is loaded and holding memory.
+const isSleeping = (t) => !!t.discarded;
 
 // "10d", "<1d" or "unknown" for the Untouched column.
 function untouchedShort(t) {
@@ -323,13 +329,20 @@ const COLUMN_SORTS = {
   category: (a, b) => a._category.localeCompare(b._category) || a._domain.localeCompare(b._domain),
   badges: (a, b) => badgeLabels(a).join(' ').localeCompare(badgeLabels(b).join(' ')),
   untouched: (a, b) => b._touched - a._touched,
+  // Heaviest pages first; unmeasured tabs sort last.
+  nodes: (a, b) => (state.nodes.get(b.id) ?? -1) - (state.nodes.get(a.id) ?? -1),
 };
 
 function sortByColumn(items) {
   const { key, dir } = state.colSort;
   items.sort((a, b) => {
+    // Unknown values sort last whichever way the column is pointing.
     if (key === 'untouched' && (a._touched == null || b._touched == null)) {
       return (a._touched == null) - (b._touched == null);
+    }
+    if (key === 'nodes') {
+      const [na, nb] = [state.nodes.get(a.id), state.nodes.get(b.id)];
+      if (na === undefined || nb === undefined) return (na === undefined) - (nb === undefined);
     }
     return dir * COLUMN_SORTS[key](a, b);
   });
@@ -446,17 +459,53 @@ function groupHeader(label, count, collapsed) {
 }
 
 // One table; in "By domain" each group gets a full-width, collapsible group row.
-const COLUMNS = [
-  { cls: 'c-icon', label: '' },
-  { cls: 'c-title', label: 'Title', key: 'title' },
-  { cls: 'c-domain', label: 'Domain', key: 'domain' },
-  { cls: 'c-category', label: 'Category', key: 'category' },
-  { cls: 'c-badges', label: 'Badges', key: 'badges' },
-  { cls: 'c-untouched', label: 'Untouched', key: 'untouched' },
-  { cls: 'c-actions', label: 'Actions' },
-];
+// The Nodes column only appears once Measure pages has filled some counts in;
+// before that it would be a column of dashes.
+function activeColumns() {
+  return [
+    { cls: 'c-icon', label: '' },
+    { cls: 'c-title', label: 'Title', key: 'title' },
+    { cls: 'c-domain', label: 'Domain', key: 'domain' },
+    { cls: 'c-category', label: 'Category', key: 'category' },
+    { cls: 'c-badges', label: 'Badges', key: 'badges' },
+    ...(state.nodes.size ? [{
+      cls: 'c-nodes',
+      label: 'Nodes',
+      key: 'nodes',
+      info: [
+        'One node is one item on the page: a single heading, a single image, a single button, '
+          + 'or a box that holds other items inside it.',
+        'A page is built by stacking them. A simple page uses a few hundred; a big web app runs to several thousand.',
+        'Under 1,500 is light. 1,500 to 3,000 is getting heavy. Over 3,000 is heavy, and shown in red.',
+        'More nodes means more for the browser to hold in memory and redraw, so a higher number is a heavier tab.',
+      ],
+    }] : []),
+    { cls: 'c-untouched', label: 'Untouched', key: 'untouched' },
+    { cls: 'c-actions', label: 'Actions' },
+  ];
+}
+
+// An "i" next to a column header that explains the column on hover or keyboard focus.
+// Clicking it must not sort the column, so the click is swallowed here.
+let infoCount = 0;
+
+function infoIcon(label, lines) {
+  const wrap = el('span', 'info');
+  const btn = el('button', 'info-btn', 'i');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', `What does ${label} mean?`);
+  const tip = el('span', 'tip');
+  tip.id = `tip-${++infoCount}`;
+  tip.setAttribute('role', 'tooltip');
+  for (const line of lines) tip.append(el('span', 'tip-line', line));
+  btn.setAttribute('aria-describedby', tip.id);
+  btn.addEventListener('click', (e) => e.stopPropagation());
+  wrap.append(btn, tip);
+  return wrap;
+}
 
 function renderTable(list, sections) {
+  const COLUMNS = activeColumns();
   const table = el('table', 'tab-table');
   const colgroup = el('colgroup');
   const headRow = el('tr');
@@ -480,6 +529,7 @@ function renderTable(list, sections) {
         render();
       });
       th.append(btn);
+      if (c.info) th.append(infoIcon(c.label, c.info));
     }
     headRow.append(th);
   }
@@ -509,7 +559,7 @@ function badgeLabels(t) {
   const labels = [];
   if (t.pinned) labels.push('PINNED');
   if (t.audible) labels.push('AUDIO');
-  if (t.discarded) labels.push('DISCARDED');
+  if (isSleeping(t)) labels.push('SLEEPING');
   if (t._dupe) labels.push('DUPE');
   if (t._saved) labels.push('SAVED');
   return labels;
@@ -592,6 +642,13 @@ function bindActivate(node, activate) {
   });
 }
 
+// "12,480" once measured, or "—" for a tab that was skipped or could not be read.
+function nodesCell(t, cell) {
+  const n = state.nodes.get(t.id);
+  if (n === undefined) return cell('c-nodes is-unmeasured', '—');
+  return cell(n >= HEAVY_NODES ? 'c-nodes is-heavy' : 'c-nodes', n.toLocaleString());
+}
+
 function renderTableRow(t) {
   const p = rowParts(t);
   const tr = el('tr', 'trow');
@@ -608,10 +665,82 @@ function renderTableRow(t) {
     cell('c-domain', t._domain),
     cell('c-category', t._category),
     cell('c-badges', p.badges),
+    ...(state.nodes.size ? [nodesCell(t, cell)] : []),
     cell('c-untouched', untouchedShort(t)),
     cell('c-actions', p.actions, p.close),
   );
   return tr;
+}
+
+// Counting a page's DOM nodes means running a script inside it, which needs site
+// access. That is an optional permission, asked for only when Measure is clicked.
+// Sleeping tabs are skipped: measuring one would wake it and undo the memory saving.
+const MEASURE_ORIGINS = { origins: ['http://*/*', 'https://*/*'] };
+// Lighthouse warns about DOM size above 1,500 nodes and calls it an error above
+// 3,000. We mark only the latter, so the highlight stays rare enough to mean something.
+const HEAVY_NODES = 3000;
+const MEASURE_AT_ONCE = 8;
+
+// Runs inside the page, once per frame.
+function countDomNodes() {
+  return document.getElementsByTagName('*').length;
+}
+
+const measurable = (t) => /^https?:/i.test(t._url) && !isSleeping(t);
+
+// Count a tab's nodes across all its frames, so embeds and ads are included.
+async function nodesInTab(tabId) {
+  const frames = await chrome.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    func: countDomNodes,
+  });
+  return frames.reduce((sum, f) => sum + (typeof f.result === 'number' ? f.result : 0), 0);
+}
+
+async function measurePages() {
+  const targets = state.tabs.filter(measurable);
+  if (!targets.length) {
+    showStatus('No measurable pages: sleeping and browser pages are skipped.');
+    return;
+  }
+
+  const btn = $('#measure-pages');
+  btn.disabled = true;
+  btn.textContent = 'Measuring…';
+  let failed = 0;
+  try {
+    const queue = [...targets];
+    const worker = async () => {
+      while (queue.length) {
+        const t = queue.shift();
+        try {
+          state.nodes.set(t.id, await nodesInTab(t.id));
+        } catch {
+          failed += 1; // chrome:// pages, the Web Store, PDFs and closed tabs land here
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: MEASURE_AT_ONCE }, worker));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Measure pages';
+  }
+
+  const skipped = state.tabs.length - targets.length;
+  const notes = [];
+  if (failed) notes.push(`${failed} could not be read`);
+  if (skipped) notes.push(`${plural(skipped, 'tab')} skipped (sleeping or browser pages)`);
+  showStatus(`Measured ${plural(state.nodes.size, 'page')}${notes.length ? `; ${notes.join(', ')}` : ''}`);
+  render();
+}
+
+// Asks for site access, then measures. Called straight from the click so the
+// permission prompt counts as a user gesture; Chrome skips it if already granted.
+function requestAndMeasure() {
+  chrome.permissions.request(MEASURE_ORIGINS, (granted) => {
+    if (granted) measurePages();
+    else showStatus('Measuring needs permission to read the pages in your tabs.');
+  });
 }
 
 // Keep the oldest tab (lowest tabId = opened earliest) in each duplicate set.
@@ -733,6 +862,7 @@ function initTabDebt(opts = {}) {
   $('#close-dupes').addEventListener('click', closeAllDuplicates);
   $('#discard-stale').addEventListener('click', discardAllStale);
   $('#archive-stale')?.addEventListener('click', archiveAllStale);
+  $('#measure-pages')?.addEventListener('click', requestAndMeasure);
   $('#undo').addEventListener('click', runUndo);
 
   restoreUndo();
