@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name &amp; Icon Explorer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --fg: #1f2328;
+    --muted: #656d76;
+    --border: #d8dee4;
+    --hover: #eef1f4;
+    --accent: #1a73e8;
+    --accent-soft: #e8f0fe;
+    --star: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17181b;
+      --panel: #202124;
+      --fg: #e8eaed;
+      --muted: #9aa0a6;
+      --border: #3c4043;
+      --hover: #2a2b2e;
+      --accent: #8ab4f8;
+      --accent-soft: #233046;
+      --star: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  button { font: inherit; color: inherit; }
+
+  .page { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  header.intro h1 { margin: 0 0 4px; font-size: 22px; }
+  header.intro p { margin: 0; color: var(--muted); max-width: 70ch; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; margin-top: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .preview { position: static !important; } }
+
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin: -4px 0 10px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .card {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 12px 10px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+  }
+  .card:hover { background: var(--hover); }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card .name { font-size: 17px; font-weight: 650; }
+  .card .why { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-top: 8px; margin-right: 4px; background: var(--accent-soft); color: var(--accent); }
+  .tag.warn { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .star {
+    position: absolute; top: 8px; right: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    border-radius: 999px; padding: 1px 8px; font-size: 12px; cursor: pointer; color: var(--muted);
+  }
+  .star[aria-pressed="true"] { color: var(--star); border-color: var(--star); font-weight: 600; }
+
+  .add-name { display: flex; gap: 8px; margin-top: 12px; }
+  .add-name input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--fg); font: inherit; }
+  .btn { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); cursor: pointer; }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+
+  .icon-card .sizes { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+  .icon-card .sizes span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatch { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); cursor: pointer; }
+  .swatch i { width: 20px; height: 20px; border-radius: 50%; display: block; }
+  .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .preview { position: sticky; top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .preview h2 { margin-top: 0; }
+  .pv-hero { display: flex; gap: 14px; align-items: center; }
+  .pv-hero .pv-name { font-size: 22px; font-weight: 700; }
+  .pv-hero .pv-sub { color: var(--muted); font-size: 13px; }
+  .pv-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; }
+  .toolbar.light { background: #f1f3f4; color: #202124; }
+  .toolbar.dark { background: #35363a; color: #e8eaed; }
+  .toolbar .omni { flex: 1; height: 24px; border-radius: 12px; opacity: .9; font-size: 12px; display: flex; align-items: center; padding: 0 10px; }
+  .toolbar.light .omni { background: #ffffff; color: #5f6368; }
+  .toolbar.dark .omni { background: #202124; color: #9aa0a6; }
+  .toolbar .dot { width: 16px; height: 16px; border-radius: 4px; opacity: .35; background: currentColor; }
+  .toolbar .ours { display: flex; padding: 4px; border-radius: 50%; }
+  .toolbar.light .ours { background: #e2e5e8; }
+  .toolbar.dark .ours { background: #4a4b4f; }
+
+  .ext-card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .ext-card .t { font-weight: 600; }
+  .ext-card .d { color: var(--muted); font-size: 12px; }
+  .popup-mock { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .popup-mock .row1 { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .popup-mock .stats { color: var(--muted); margin-top: 4px; }
+  .bm { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 13px; }
+
+  .shortlist { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .shortlist textarea { width: 100%; min-height: 110px; resize: vertical; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .shortlist .actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .copied { color: var(--muted); font-size: 12px; }
+
+  .note { margin-top: 28px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="intro">
+    <h1>Name &amp; icon explorer</h1>
+    <p>Click a name or icon to preview it on the right. Use <b>Shortlist</b> to keep the ones you like, then copy the shortlist back into the chat and we'll refine from there.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <h2>Names</h2>
+      <p class="hint">Grouped by the idea each one leans on. "Top pick" marks the ones I'd consider first.</p>
+      <div id="names"></div>
+      <form class="add-name" id="add-name">
+        <input id="custom-name" type="text" placeholder="Try your own name…" maxlength="40" autocomplete="off">
+        <button class="btn" type="submit">Add</button>
+      </form>
+
+      <h2>Icons</h2>
+      <p class="hint">Each concept is shown at 128, 32 and 16px. 16px is what sits in the toolbar, so that size matters most.</p>
+      <h3>Colour (applies to every icon)</h3>
+      <div class="swatches" id="swatches"></div>
+      <h3>Concepts</h3>
+      <div class="grid" id="icons"></div>
+
+      <div class="note">
+        Before settling on a name, search the Chrome Web Store for it: several tab tools already exist, and a clash makes the extension hard to find.
+      </div>
+    </main>
+
+    <aside class="preview" aria-label="Preview">
+      <h2>Preview</h2>
+      <div class="pv-hero">
+        <div id="pv-icon-128"></div>
+        <div>
+          <div class="pv-name" id="pv-name"></div>
+          <div class="pv-sub" id="pv-sub"></div>
+        </div>
+      </div>
+
+      <div class="pv-label">Chrome toolbar (light / dark)</div>
+      <div class="toolbar light"><span class="omni">example.com</span><span class="dot"></span><span class="ours" id="pv-tb-light"></span></div>
+      <div style="height:6px"></div>
+      <div class="toolbar dark"><span class="omni">example.com</span><span class="dot"></span><span class="ours" id="pv-tb-dark"></span></div>
+
+      <div class="pv-label">Extensions page</div>
+      <div class="ext-card">
+        <div id="pv-icon-48"></div>
+        <div>
+          <div class="t" id="pv-ext-name"></div>
+          <div class="d">A read-only inventory of your open tabs, grouped by domain, with stale and duplicate cleanup.</div>
+        </div>
+      </div>
+
+      <div class="pv-label">Popup header</div>
+      <div class="popup-mock">
+        <div class="row1"><span id="pv-icon-16"></span><span id="pv-popup-name"></span></div>
+        <div class="stats">45 tabs · 2 windows · 1 duplicate · 28 stale</div>
+      </div>
+
+      <div class="pv-label">Archive bookmarks folder</div>
+      <span class="bm">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5a1 1 0 0 1 1-1h3.6l1.5 1.5h5.9a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        <span id="pv-folder"></span>
+      </span>
+
+      <div class="shortlist">
+        <div class="pv-label" style="margin-top:0">Your shortlist</div>
+        <textarea id="summary" readonly aria-label="Shortlist summary"></textarea>
+        <div class="actions">
+          <button class="btn primary" id="copy" type="button">Copy shortlist</button>
+          <span class="copied" id="copied" role="status"></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const NAME_GROUPS = [
+  { theme: 'Debt & ledger: tabs you owe attention to', names: [
+    { name: 'Tab Debt', why: 'The current name. Says exactly what it measures.' },
+    { name: 'Tab Ledger', why: 'A running record of every tab and when you last paid it attention.', top: true },
+    { name: 'Overdue', why: 'Short. Frames stale tabs as bills past due.' },
+    { name: 'Settle Up', why: 'Verb-first. The goal is a zero balance.' },
+    { name: 'Tab Interest', why: 'Playful pun: ignored tabs pile up interest.' },
+  ]},
+  { theme: 'Time & staleness: how long tabs have sat', names: [
+    { name: 'Last Seen', why: 'Matches the core stat: how long since you looked.', top: true },
+    { name: 'Stale Tabs', why: 'Literal and easy to search for.' },
+    { name: 'Untouched', why: 'Names the number the extension tracks.' },
+    { name: 'Dusty Tabs', why: 'Friendly and visual.' },
+    { name: 'Tab Age', why: 'Plain and descriptive.' },
+  ]},
+  { theme: 'Cleanup: deciding what stays and what goes', names: [
+    { name: 'Tab Triage', why: 'Fits the actions: discard, archive or close.', top: true },
+    { name: 'Tabsweep', why: 'Action-first: clears out the clutter.' },
+    { name: 'Tidy Tabs', why: 'Gentle and approachable.' },
+    { name: 'Prune', why: 'One word. Gardening metaphor: cut back what is dead.' },
+  ]},
+  { theme: 'Outcome: how it feels afterwards', names: [
+    { name: 'Tab Zero', why: 'Like inbox zero, for tabs.', top: true },
+    { name: 'Tabula Rasa', why: 'A clean slate, with "tab" built in.' },
+    { name: 'Breathing Room', why: 'Names the payoff, not the chore.' },
+  ]},
+  { theme: 'Playful', names: [
+    { name: 'Stalemate', why: 'Pun on "stale". Memorable, but may read as chess.', warn: 'May confuse' },
+    { name: 'Tab Hoard', why: 'Honest about the problem; slightly negative.', warn: 'Negative tone' },
+  ]},
+];
+
+const COLORS = [
+  { id: 'blue', label: 'Blue', c: '#1A73E8' },
+  { id: 'teal', label: 'Teal', c: '#0F766E' },
+  { id: 'amber', label: 'Amber', c: '#C2410C' },
+  { id: 'violet', label: 'Violet', c: '#6D28D9' },
+  { id: 'slate', label: 'Slate', c: '#334155' },
+  { id: 'green', label: 'Green', c: '#15803D' },
+];
+
+// A browser-tab shape: a body with a tab "ear" on the top-left.
+function tabPath(x, y, w, h) {
+  const ear = Math.round(w * 0.5);
+  return `M${x} ${y + h} V${y + 8} Q${x} ${y} ${x + 8} ${y} H${x + ear} L${x + ear + 12} ${y + 14} H${x + w - 8} Q${x + w} ${y + 14} ${x + w} ${y + 22} V${y + h - 6} Q${x + w} ${y + h} ${x + w - 6} ${y + h} H${x + 6} Q${x} ${y + h} ${x} ${y + h - 6} Z`;
+}
+
+function initials(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '?';
+  return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+}
+
+// Each icon: id, label, concept, and draw(color, name) -> inner SVG (128x128 canvas).
+const ICONS = [
+  { id: 'clock', label: 'Tabs + clock', concept: 'Tabs that have sat untouched.', draw: (c) => `
+      <path d="${tabPath(34, 22, 66, 54)}" fill="#fff" opacity=".45"/>
+      <path d="${tabPath(22, 36, 68, 62)}" fill="#fff"/>
+      <circle cx="88" cy="88" r="22" fill="${c}" stroke="#fff" stroke-width="7"/>
+      <path d="M88 76 V89 L97 94" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { id: 'ledger', label: 'Ledger', concept: 'A tab as a page of records.', draw: (c) => `
+      <path d="${tabPath(22, 24, 84, 80)}" fill="#fff"/>
+      <path d="M36 60 H92 M36 74 H92 M36 88 H70" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` },
+  { id: 'hourglass', label: 'Hourglass', concept: 'Time running on open tabs.', draw: () => `
+      <path d="M42 30 H86 M42 98 H86" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+      <path d="M48 34 H80 Q80 52 64 64 Q80 76 80 94 H48 Q48 76 64 64 Q48 52 48 34 Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M56 86 Q64 76 72 86 Z" fill="#fff"/>` },
+  { id: 'sweep', label: 'Sweep', concept: 'A tab being cleared away.', draw: () => `
+      <path d="${tabPath(46, 34, 60, 58)}" fill="#fff"/>
+      <path d="M18 56 H34 M22 70 H36 M18 84 H34" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>` },
+  { id: 'badge', label: 'Count badge', concept: 'A notification count, like a balance owed.', draw: (c) => `
+      <path d="${tabPath(20, 38, 72, 62)}" fill="#fff"/>
+      <circle cx="90" cy="38" r="20" fill="#F97316" stroke="${c}" stroke-width="6"/>
+      <text x="90" y="46" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="24" font-weight="800" fill="#fff">9</text>` },
+  { id: 'zero', label: 'Zero', concept: 'Tab zero: nothing left owing.', draw: (c) => `
+      <path d="${tabPath(22, 24, 84, 80)}" fill="#fff"/>
+      <ellipse cx="64" cy="70" rx="15" ry="20" fill="none" stroke="${c}" stroke-width="9"/>` },
+  { id: 'check', label: 'Settled', concept: 'A tab with a tick: dealt with.', draw: (c) => `
+      <path d="${tabPath(22, 24, 84, 80)}" fill="#fff"/>
+      <path d="M44 70 L58 84 L86 56" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { id: 'sleep', label: 'Sleeping tab', concept: 'Discarded tabs resting, not gone.', draw: (c) => `
+      <path d="${tabPath(20, 40, 72, 60)}" fill="#fff"/>
+      <circle cx="90" cy="38" r="18" fill="#fff"/>
+      <circle cx="99" cy="31" r="15" fill="${c}"/>` },
+  { id: 'mono', label: 'Letter mark', concept: 'The name\'s initials. Changes with the name you pick.', draw: (c, name) => {
+      const txt = initials(name);
+      const size = txt.length > 1 ? 50 : 66;
+      return `<text x="64" y="${64 + size * 0.36}" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="${size}" font-weight="800" fill="#fff" letter-spacing="-1">${txt}</text>`;
+    } },
+];
+
+const state = {
+  name: 'Tab Ledger',
+  icon: 'clock',
+  color: 'blue',
+  names: new Set(),
+  icons: new Set(),
+  custom: [],
+};
+
+function colorHex() {
+  return COLORS.find((c) => c.id === state.color).c;
+}
+
+function svgIcon(iconId, px, name = state.name) {
+  const icon = ICONS.find((i) => i.id === iconId);
+  const c = colorHex();
+  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  return `<svg width="${px}" height="${px}" viewBox="0 0 128 128" role="img" aria-label="${esc(icon.label)} icon" style="display:block">
+    <rect x="8" y="8" width="112" height="112" rx="26" fill="${c}"/>
+    ${icon.draw(c, esc(name))}
+  </svg>`;
+}
+
+function starButton(pressed, label) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'star';
+  b.setAttribute('aria-pressed', String(pressed));
+  b.setAttribute('aria-label', `${pressed ? 'Remove' : 'Add'} ${label} ${pressed ? 'from' : 'to'} shortlist`);
+  b.textContent = pressed ? '★ Shortlisted' : '☆ Shortlist';
+  return b;
+}
+
+function renderNames() {
+  const root = document.getElementById('names');
+  root.replaceChildren();
+  const groups = state.custom.length
+    ? [...NAME_GROUPS, { theme: 'Your ideas', names: state.custom }]
+    : NAME_GROUPS;
+  for (const g of groups) {
+    const h = document.createElement('h3');
+    h.textContent = g.theme;
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const n of g.names) {
+      const card = document.createElement('div');
+      card.className = 'card' + (state.name === n.name ? ' selected' : '');
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-pressed', String(state.name === n.name));
+      const nm = document.createElement('div');
+      nm.className = 'name';
+      nm.textContent = n.name;
+      const why = document.createElement('div');
+      why.className = 'why';
+      why.textContent = n.why || 'Your idea.';
+      card.append(nm, why);
+      if (n.top) card.insertAdjacentHTML('beforeend', '<span class="tag">Top pick</span>');
+      if (n.warn) {
+        const t = document.createElement('span');
+        t.className = 'tag warn';
+        t.textContent = n.warn;
+        card.append(t);
+      }
+      const star = starButton(state.names.has(n.name), n.name);
+      star.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.names.has(n.name) ? state.names.delete(n.name) : state.names.add(n.name);
+        renderAll();
+      });
+      card.append(star);
+      const pick = () => { state.name = n.name; renderAll(); };
+      card.addEventListener('click', pick);
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      grid.append(card);
+    }
+    root.append(h, grid);
+  }
+}
+
+function renderSwatches() {
+  const root = document.getElementById('swatches');
+  root.replaceChildren();
+  for (const col of COLORS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.setAttribute('aria-pressed', String(state.color === col.id));
+    b.innerHTML = `<i style="background:${col.c}"></i>${col.label}`;
+    b.addEventListener('click', () => { state.color = col.id; renderAll(); });
+    root.append(b);
+  }
+}
+
+function renderIcons() {
+  const root = document.getElementById('icons');
+  root.replaceChildren();
+  for (const icon of ICONS) {
+    const card = document.createElement('div');
+    card.className = 'card icon-card' + (state.icon === icon.id ? ' selected' : '');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-pressed', String(state.icon === icon.id));
+    card.innerHTML = `
+      <div class="sizes">
+        <span>${svgIcon(icon.id, 96)}128</span>
+        <span>${svgIcon(icon.id, 32)}32</span>
+        <span>${svgIcon(icon.id, 16)}16</span>
+      </div>`;
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.style.fontSize = '15px';
+    nm.textContent = icon.label;
+    const why = document.createElement('div');
+    why.className = 'why';
+    why.textContent = icon.concept;
+    card.append(nm, why);
+    const star = starButton(state.icons.has(icon.id), icon.label);
+    star.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.icons.has(icon.id) ? state.icons.delete(icon.id) : state.icons.add(icon.id);
+      renderAll();
+    });
+    card.append(star);
+    const pick = () => { state.icon = icon.id; renderAll(); };
+    card.addEventListener('click', pick);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    root.append(card);
+  }
+}
+
+function renderPreview() {
+  const icon = ICONS.find((i) => i.id === state.icon);
+  const col = COLORS.find((c) => c.id === state.color);
+  document.getElementById('pv-icon-128').innerHTML = svgIcon(state.icon, 96);
+  document.getElementById('pv-icon-48').innerHTML = svgIcon(state.icon, 48);
+  document.getElementById('pv-icon-16').innerHTML = svgIcon(state.icon, 16);
+  document.getElementById('pv-tb-light').innerHTML = svgIcon(state.icon, 16);
+  document.getElementById('pv-tb-dark').innerHTML = svgIcon(state.icon, 16);
+  for (const id of ['pv-name', 'pv-ext-name', 'pv-popup-name', 'pv-folder']) {
+    document.getElementById(id).textContent = state.name;
+  }
+  document.getElementById('pv-sub').textContent = `${icon.label} · ${col.label}`;
+}
+
+function renderSummary() {
+  const iconLabel = (id) => ICONS.find((i) => i.id === id).label;
+  const lines = [
+    `Current pick: ${state.name} + ${iconLabel(state.icon)} icon, ${COLORS.find((c) => c.id === state.color).label.toLowerCase()}`,
+    `Shortlisted names: ${[...state.names].join(', ') || '(none yet)'}`,
+    `Shortlisted icons: ${[...state.icons].map(iconLabel).join(', ') || '(none yet)'}`,
+  ];
+  document.getElementById('summary').value = lines.join('\n');
+}
+
+function renderAll() {
+  renderNames();
+  renderSwatches();
+  renderIcons();
+  renderPreview();
+  renderSummary();
+}
+
+document.getElementById('add-name').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('custom-name');
+  const name = input.value.trim();
+  if (!name) return;
+  const exists = NAME_GROUPS.some((g) => g.names.some((n) => n.name.toLowerCase() === name.toLowerCase()))
+    || state.custom.some((n) => n.name.toLowerCase() === name.toLowerCase());
+  if (!exists) state.custom.push({ name, why: 'Your idea.' });
+  state.name = name;
+  input.value = '';
+  renderAll();
+});
+
+document.getElementById('copy').addEventListener('click', async () => {
+  const text = document.getElementById('summary').value;
+  const status = document.getElementById('copied');
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copied. Paste it into the chat.';
+  } catch {
+    document.getElementById('summary').select();
+    status.textContent = 'Press Cmd+C to copy.';
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>

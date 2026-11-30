@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name &amp; Icon Round 3</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --fg: #1f2328;
+    --muted: #656d76;
+    --border: #d8dee4;
+    --hover: #eef1f4;
+    --accent: #1a73e8;
+    --star: #b45309;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17181b;
+      --panel: #202124;
+      --fg: #e8eaed;
+      --muted: #9aa0a6;
+      --border: #3c4043;
+      --hover: #2a2b2e;
+      --accent: #8ab4f8;
+      --star: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  button { font: inherit; color: inherit; }
+
+  .page { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  header.intro h1 { margin: 0 0 4px; font-size: 22px; }
+  header.intro p { margin: 0 0 6px; color: var(--muted); max-width: 75ch; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; margin-top: 20px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .preview { position: static !important; } }
+
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  main > h2:first-child { margin-top: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin: -4px 0 10px; max-width: 75ch; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); cursor: pointer; font-weight: 600; }
+  .pill[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .swatch { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); cursor: pointer; }
+  .swatch i { width: 20px; height: 20px; border-radius: 50%; display: block; }
+  .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 12px 10px; cursor: pointer; }
+  .card:hover { background: var(--hover); }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card .sizes { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+  .card .sizes span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--muted); }
+  .card .name { font-size: 15px; font-weight: 650; padding-right: 96px; }
+  .card .why { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .orig { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-top: 6px; border: 1px solid var(--border); color: var(--muted); }
+  .star { position: absolute; top: 8px; right: 8px; border: 1px solid var(--border); background: var(--panel); border-radius: 999px; padding: 1px 8px; font-size: 12px; cursor: pointer; color: var(--muted); }
+  .star[aria-pressed="true"] { color: var(--star); border-color: var(--star); font-weight: 600; }
+
+  .toolbar { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 6px 12px; border-radius: 8px; flex-wrap: wrap; }
+  .toolbar.light { background: #f1f3f4; color: #202124; }
+  .toolbar.dark { background: #35363a; color: #e8eaed; }
+  .toolbar .omni { flex: 1; height: 24px; border-radius: 12px; font-size: 12px; display: flex; align-items: center; padding: 0 10px; }
+  .toolbar.light .omni { background: #ffffff; color: #5f6368; }
+  .toolbar.dark .omni { background: #202124; color: #9aa0a6; }
+  .toolbar .dot { width: 16px; height: 16px; border-radius: 4px; opacity: .35; background: currentColor; flex: none; }
+  .toolbar .ours { display: flex; padding: 4px; border-radius: 50%; flex: none; }
+  .toolbar.light .ours { background: #e2e5e8; }
+  .toolbar.dark .ours { background: #4a4b4f; }
+  .strip { display: grid; gap: 6px; }
+  .strip .cell { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; opacity: .85; }
+
+  .preview { position: sticky; top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .preview h2 { margin-top: 0; }
+  .pv-hero { display: flex; gap: 14px; align-items: center; }
+  .pv-hero .pv-name { font-size: 22px; font-weight: 700; }
+  .pv-hero .pv-sub { color: var(--muted); font-size: 13px; }
+  .pv-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 16px 0 6px; }
+  .ext-card { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .ext-card .t { font-weight: 600; }
+  .ext-card .d { color: var(--muted); font-size: 12px; }
+  .summary { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .summary textarea { width: 100%; min-height: 100px; resize: vertical; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .summary .actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .btn { padding: 7px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--panel); cursor: pointer; }
+  .copied { color: var(--muted); font-size: 12px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="intro">
+    <h1>Round 3: Ledger and Sweep icons</h1>
+    <p>The Ledger and Sweep icons from round 1 (the original tab shape), each with several versions. Some versions add dust, to match the name Tabdust.</p>
+    <p>Pick one icon, check it at 16px, then copy the summary back into the chat.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <h2>Name</h2>
+      <p class="hint">Your two shortlisted names. Switch to see each one with the icons.</p>
+      <div class="row" id="names"></div>
+
+      <h2>Colour</h2>
+      <div class="row" id="swatches"></div>
+
+      <h2>Ledger versions</h2>
+      <div class="grid" id="icons-ledger"></div>
+
+      <h2>Sweep versions</h2>
+      <div class="grid" id="icons-sweep"></div>
+
+      <h2>All versions at real toolbar size</h2>
+      <p class="hint">16px, actual size: how the icon looks in Chrome's toolbar.</p>
+      <div class="strip">
+        <div class="toolbar light" id="strip-light"></div>
+        <div class="toolbar dark" id="strip-dark"></div>
+      </div>
+    </main>
+
+    <aside class="preview" aria-label="Preview">
+      <h2>Preview</h2>
+      <div class="pv-hero">
+        <div id="pv-icon-128"></div>
+        <div>
+          <div class="pv-name" id="pv-name"></div>
+          <div class="pv-sub" id="pv-sub"></div>
+        </div>
+      </div>
+
+      <div class="pv-label">Chrome toolbar (light / dark)</div>
+      <div class="toolbar light"><span class="omni">example.com</span><span class="dot"></span><span class="ours" id="pv-tb-light"></span></div>
+      <div style="height:6px"></div>
+      <div class="toolbar dark"><span class="omni">example.com</span><span class="dot"></span><span class="ours" id="pv-tb-dark"></span></div>
+
+      <div class="pv-label">Extensions page</div>
+      <div class="ext-card">
+        <div id="pv-icon-48"></div>
+        <div>
+          <div class="t" id="pv-ext-name"></div>
+          <div class="d">See every open tab and how long it's been gathering dust. Clear out the stale ones and the duplicates.</div>
+        </div>
+      </div>
+
+      <div class="summary">
+        <div class="pv-label" style="margin-top:0">Summary</div>
+        <textarea id="summary" readonly aria-label="Summary"></textarea>
+        <div class="actions">
+          <button class="btn" id="copy" type="button">Copy summary</button>
+          <span class="copied" id="copied" role="status"></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const NAMES = ['Tabdust', 'Tab Ledger'];
+
+const COLORS = [
+  { id: 'slate', label: 'Slate', c: '#334155' },
+  { id: 'blue', label: 'Blue', c: '#1A73E8' },
+  { id: 'teal', label: 'Teal', c: '#0F766E' },
+  { id: 'amber', label: 'Amber', c: '#C2410C' },
+  { id: 'violet', label: 'Violet', c: '#6D28D9' },
+  { id: 'green', label: 'Green', c: '#15803D' },
+];
+
+// Round-1 tab shape: a body with a tab "ear" on the top-left.
+function tabPath(x, y, w, h) {
+  const ear = Math.round(w * 0.5);
+  return `M${x} ${y + h} V${y + 8} Q${x} ${y} ${x + 8} ${y} H${x + ear} L${x + ear + 12} ${y + 14} H${x + w - 8} Q${x + w} ${y + 14} ${x + w} ${y + 22} V${y + h - 6} Q${x + w} ${y + h} ${x + w - 6} ${y + h} H${x + 6} Q${x} ${y + h} ${x} ${y + h - 6} Z`;
+}
+// Small dust specks: [cx, cy, r, opacity]
+const specks = (list) => list.map(([x, y, r, o = 1]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${o}"/>`).join('');
+
+const ICONS = [
+  // Ledger family
+  { id: 'L1', family: 'ledger', label: 'L1: Original ledger', orig: true,
+    concept: 'Round-1 version: a tab with three rows.',
+    draw: (c) => `<path d="${tabPath(22, 24, 84, 80)}" fill="#fff"/>
+      <path d="M36 60 H92 M36 74 H92 M36 88 H70" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` },
+  { id: 'L2', family: 'ledger', label: 'L2: Bold rows',
+    concept: 'Two thicker rows, so it stays readable at 16px.',
+    draw: (c) => `<path d="${tabPath(22, 24, 84, 80)}" fill="#fff"/>
+      <path d="M38 64 H90 M38 84 H74" stroke="${c}" stroke-width="11" stroke-linecap="round"/>` },
+  { id: 'L3', family: 'ledger', label: 'L3: Ledger with ticks',
+    concept: 'Rows with tick marks: some tabs dealt with, one still open.',
+    draw: (c) => `<path d="${tabPath(22, 24, 84, 80)}" fill="#fff"/>
+      <path d="M34 59 l4 4 7-8 M34 77 l4 4 7-8" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="39" cy="92" r="4" fill="none" stroke="${c}" stroke-width="4"/>
+      <path d="M54 59 H92 M54 77 H92 M54 92 H80" stroke="${c}" stroke-width="6.5" stroke-linecap="round"/>` },
+  { id: 'L4', family: 'ledger', label: 'L4: Stacked ledgers',
+    concept: 'A pile of tabs behind the ledger: the backlog.',
+    draw: (c) => `<path d="${tabPath(34, 16, 78, 74)}" fill="#fff" opacity=".45"/>
+      <path d="${tabPath(18, 32, 80, 76)}" fill="#fff"/>
+      <path d="M32 68 H84 M32 82 H84 M32 96 H64" stroke="${c}" stroke-width="7" stroke-linecap="round"/>` },
+  { id: 'L5', family: 'ledger', label: 'L5: Dusty ledger',
+    concept: 'The original ledger with dust settling on top. Ties it to Tabdust.',
+    draw: (c) => `<path d="${tabPath(22, 34, 84, 72)}" fill="#fff"/>
+      <path d="M36 70 H92 M36 84 H92 M36 98 H70" stroke="${c}" stroke-width="7" stroke-linecap="round"/>
+      ${specks([[80, 26, 4], [92, 18, 3, .8], [101, 28, 3.5, .9], [70, 16, 2.5, .6]])}` },
+
+  // Sweep family
+  { id: 'S1', family: 'sweep', label: 'S1: Original sweep', orig: true,
+    concept: 'Round-1 version: a tab with motion lines.',
+    draw: () => `<path d="${tabPath(46, 34, 60, 58)}" fill="#fff"/>
+      <path d="M18 56 H34 M22 70 H36 M18 84 H34" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>` },
+  { id: 'S2', family: 'sweep', label: 'S2: Sweep with dust trail',
+    concept: 'Motion lines turning into dust specks behind the tab. Strongest Tabdust match.',
+    draw: () => `<path d="${tabPath(48, 34, 60, 58)}" fill="#fff"/>
+      <path d="M26 56 H40 M30 70 H42 M26 84 H40" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+      ${specks([[16, 56, 3.5, .7], [18, 70, 3, .6], [16, 84, 3.5, .7], [21, 46, 2.5, .5], [22, 94, 2.5, .5]])}` },
+  { id: 'S3', family: 'sweep', label: 'S3: Dust cloud',
+    concept: 'A tab leaving a puff of dust behind it.',
+    draw: () => `<path d="${tabPath(50, 28, 58, 56)}" fill="#fff"/>
+      <g fill="#fff" opacity=".75"><circle cx="32" cy="88" r="12"/><circle cx="48" cy="94" r="10"/><circle cx="22" cy="98" r="8"/><circle cx="40" cy="100" r="9"/></g>
+      ${specks([[60, 98, 3, .6], [24, 74, 3, .6]])}` },
+  { id: 'S4', family: 'sweep', label: 'S4: Curved sweep',
+    concept: 'Curved swoosh lines, like a broom stroke.',
+    draw: () => `<path d="${tabPath(48, 30, 60, 58)}" fill="#fff"/>
+      <path d="M16 62 Q30 50 42 50 M18 78 Q30 66 42 66 M24 94 Q34 84 44 82" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/>` },
+  { id: 'S5', family: 'sweep', label: 'S5: Tilted sweep',
+    concept: 'The tab tipping as it gets swept away.',
+    draw: () => `<g transform="rotate(12 77 63)"><path d="${tabPath(48, 34, 58, 56)}" fill="#fff"/></g>
+      <path d="M16 56 H34 M20 70 H38 M16 84 H34" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>` },
+  { id: 'S6', family: 'sweep', label: 'S6: Bold sweep',
+    concept: 'Two thick motion lines and a bigger tab, for clarity at 16px.',
+    draw: () => `<path d="${tabPath(42, 28, 68, 66)}" fill="#fff"/>
+      <path d="M16 54 H30 M16 78 H30" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity=".85"/>` },
+];
+
+const state = { name: 'Tabdust', icon: 'S2', color: 'slate', starred: new Set() };
+const colorOf = () => COLORS.find((c) => c.id === state.color);
+const iconOf = (id) => ICONS.find((i) => i.id === id);
+const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+function svgIcon(id, px) {
+  const icon = iconOf(id);
+  const c = colorOf().c;
+  return `<svg width="${px}" height="${px}" viewBox="0 0 128 128" role="img" aria-label="${esc(icon.label)}" style="display:block">
+    <rect x="8" y="8" width="112" height="112" rx="26" fill="${c}"/>${icon.draw(c)}</svg>`;
+}
+
+function pillRow(rootId, items, isOn, onPick, render = (x) => esc(x.label ?? x)) {
+  const root = document.getElementById(rootId);
+  root.replaceChildren();
+  for (const item of items) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = rootId === 'swatches' ? 'swatch' : 'pill';
+    b.setAttribute('aria-pressed', String(isOn(item)));
+    b.innerHTML = render(item);
+    b.addEventListener('click', () => { onPick(item); renderAll(); });
+    root.append(b);
+  }
+}
+
+function renderIcons(family) {
+  const root = document.getElementById(`icons-${family}`);
+  root.replaceChildren();
+  for (const icon of ICONS.filter((i) => i.family === family)) {
+    const card = document.createElement('div');
+    card.className = 'card' + (state.icon === icon.id ? ' selected' : '');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-pressed', String(state.icon === icon.id));
+    card.innerHTML = `<div class="sizes">
+        <span>${svgIcon(icon.id, 96)}128</span>
+        <span>${svgIcon(icon.id, 32)}32</span>
+        <span>${svgIcon(icon.id, 16)}16</span>
+      </div>`;
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.textContent = icon.label;
+    const why = document.createElement('div');
+    why.className = 'why';
+    why.textContent = icon.concept;
+    card.append(nm, why);
+    if (icon.orig) card.insertAdjacentHTML('beforeend', '<span class="orig">From round 1</span>');
+
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'star';
+    const on = state.starred.has(icon.id);
+    star.setAttribute('aria-pressed', String(on));
+    star.textContent = on ? '★ Shortlisted' : '☆ Shortlist';
+    star.addEventListener('click', (e) => {
+      e.stopPropagation();
+      on ? state.starred.delete(icon.id) : state.starred.add(icon.id);
+      renderAll();
+    });
+    card.append(star);
+
+    const pick = () => { state.icon = icon.id; renderAll(); };
+    card.addEventListener('click', pick);
+    card.addEventListener('keydown', (e) => {
+      if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(); }
+    });
+    root.append(card);
+  }
+}
+
+function renderAll() {
+  pillRow('names', NAMES, (n) => n === state.name, (n) => { state.name = n; });
+  pillRow('swatches', COLORS, (c) => c.id === state.color, (c) => { state.color = c.id; },
+    (c) => `<i style="background:${c.c}"></i>${c.label}`);
+  renderIcons('ledger');
+  renderIcons('sweep');
+
+  for (const id of ['strip-light', 'strip-dark']) {
+    document.getElementById(id).innerHTML = ICONS
+      .map((i) => `<span class="cell" title="${esc(i.label)}">${svgIcon(i.id, 16)}${i.id}</span>`).join('');
+  }
+
+  document.getElementById('pv-icon-128').innerHTML = svgIcon(state.icon, 96);
+  document.getElementById('pv-icon-48').innerHTML = svgIcon(state.icon, 48);
+  document.getElementById('pv-tb-light').innerHTML = svgIcon(state.icon, 16);
+  document.getElementById('pv-tb-dark').innerHTML = svgIcon(state.icon, 16);
+  document.getElementById('pv-name').textContent = state.name;
+  document.getElementById('pv-ext-name').textContent = state.name;
+  document.getElementById('pv-sub').textContent = `${iconOf(state.icon).label} · ${colorOf().label}`;
+
+  document.getElementById('summary').value = [
+    `Round 3 pick: ${state.name} + ${iconOf(state.icon).label}, ${colorOf().label.toLowerCase()}`,
+    `Shortlisted icons: ${[...state.starred].map((id) => iconOf(id).label).join(', ') || '(none yet)'}`,
+  ].join('\n');
+}
+
+document.getElementById('copy').addEventListener('click', async () => {
+  const status = document.getElementById('copied');
+  try {
+    await navigator.clipboard.writeText(document.getElementById('summary').value);
+    status.textContent = 'Copied. Paste it into the chat.';
+  } catch {
+    document.getElementById('summary').select();
+    status.textContent = 'Press Cmd+C to copy.';
+  }
+});
+
+renderAll();
+</script>
+</body>
+</html>
