@@ -52,6 +52,8 @@ SHOTS=(
   "popup-nothing-stale|popup|420,250|scenario=fresh|light"
   "dashboard-by-domain-light|dashboard|1440,960|scenario=stale|light"
   "dashboard-by-domain-dark|dashboard|1440,960|scenario=stale|dark"
+  "dashboard-by-category-light|dashboard|1440,960|scenario=stale&then=sort-category|light"
+  "dashboard-by-category-dark|dashboard|1440,960|scenario=stale&then=sort-category|dark"
   "dashboard-by-staleness|dashboard|1440,960|scenario=stale&then=sort-staleness|light"
   "dashboard-sorted-by-title|dashboard|1440,960|scenario=stale&then=sort-staleness,sort-title|light"
 )

@@ -36,6 +36,61 @@ function normalizeUrl(url) {
   return url ? url.replace(/\/$/, '') : '';
 }
 
+// Website categories. Each rule lists fragments matched against "hostname/path";
+// the first rule that matches wins, so specific hosts come before general ones.
+// Anything unmatched falls back to the subdomain hints in categoryOf(), then "Other".
+const CATEGORY_RULES = [
+  ['Work', ['docs.google.', 'sheets.google.', 'slides.google.', 'drive.google.', 'mail.google.',
+    'calendar.google.', 'meet.google.', 'notion.', 'notion.so', 'figma.', 'slack.com', 'asana.',
+    'linear.app', 'atlassian.', 'trello.', 'zoom.us', 'miro.', 'airtable.', 'monday.com',
+    'outlook.', 'office.com', 'sharepoint.', 'teams.microsoft', 'dropbox.', 'basecamp.']],
+  ['Dev', ['github.', 'gitlab.', 'bitbucket.', 'stackoverflow.', 'stackexchange.', 'npmjs.',
+    'pypi.org', 'codepen.', 'codesandbox.', 'jsfiddle.', 'replit.', 'vercel.', 'netlify.',
+    'railway.app', 'render.com', 'heroku.']],
+  ['Docs', ['developer.', 'docs.', 'devdocs.', 'readthedocs.', 'documentation.', '/docs/']],
+  ['AI', ['chatgpt.', 'openai.', 'claude.ai', 'anthropic.', 'gemini.google', 'perplexity.',
+    'huggingface.', 'midjourney.', 'copilot.microsoft']],
+  ['Social', ['twitter.com', 'x.com', 'linkedin.', 'reddit.', 'facebook.', 'instagram.',
+    'threads.', 'mastodon.', 'bsky.app', 'discord.', 'web.whatsapp', 'quora.', 'pinterest.']],
+  ['Media', ['youtube.', 'youtu.be', 'netflix.', 'spotify.', 'twitch.', 'vimeo.', 'soundcloud.',
+    'primevideo.', 'hotstar.', 'music.apple', 'podcasts.', 'jiocinema.']],
+  ['News', ['news.ycombinator', 'nytimes.', 'bbc.co', 'bbc.com', 'theguardian.', 'reuters.',
+    'techcrunch.', 'theverge.', 'arstechnica.', 'wired.', 'bloomberg.', 'medium.com',
+    'substack.', 'economictimes.', 'ndtv.', 'hindustantimes.', 'indianexpress.']],
+  ['Reference', ['wikipedia.', 'wikimedia.', 'archive.org', 'scholar.google', 'arxiv.',
+    'dictionary.', 'merriam-webster.', 'coursera.', 'udemy.']],
+  ['Shopping', ['amazon.', 'flipkart.', 'ebay.', 'etsy.', 'myntra.', 'ajio.', 'aliexpress.',
+    'walmart.', 'bestbuy.', 'ikea.', 'swiggy.', 'zomato.']],
+  ['Finance', ['paypal.', 'stripe.com', 'zerodha.', 'groww.', 'coinbase.', 'robinhood.',
+    'hdfcbank.', 'icicibank.', 'onlinesbi.', 'axisbank.', 'moneycontrol.']],
+  ['Search', ['google.com/search', 'bing.com/search', 'duckduckgo.', 'search.brave.',
+    'maps.google', 'google.co']],
+];
+
+// A rough category for a tab: browser pages and local dev servers first, then the
+// rules above, then a guess from the subdomain.
+function categoryOf(url) {
+  if (!url) return 'Other';
+  if (/^(chrome|edge|brave|about|chrome-extension|moz-extension|file):/.test(url)) return 'Browser';
+  let host = '';
+  let path = '';
+  try {
+    const u = new URL(url);
+    host = u.hostname.toLowerCase();
+    path = u.pathname.toLowerCase();
+  } catch {
+    return 'Other';
+  }
+  if (host === 'localhost' || host === '127.0.0.1' || /\.(local|test|localhost)$/.test(host)) return 'Dev';
+  const subject = host + path;
+  for (const [category, fragments] of CATEGORY_RULES) {
+    if (fragments.some((f) => subject.includes(f))) return category;
+  }
+  if (host.startsWith('mail.') || host.startsWith('app.')) return 'Work';
+  if (host.startsWith('news.') || host.startsWith('blog.')) return 'News';
+  return 'Other';
+}
+
 function domainOf(url) {
   try {
     const u = new URL(url);
@@ -227,6 +282,7 @@ async function load() {
     t._url = t.url || t.pendingUrl || '';
     t._key = normalizeUrl(t._url);
     t._domain = domainOf(t._url);
+    t._category = categoryOf(t._url);
     t._touched = tabLog[t.id]?.lastActivated ?? t.lastAccessed ?? null;
     t._saved = saved.has(t._key);
   }
@@ -264,6 +320,7 @@ function matches(t, q) {
 const COLUMN_SORTS = {
   title: (a, b) => (a.title || a._url).localeCompare(b.title || b._url),
   domain: (a, b) => a._domain.localeCompare(b._domain),
+  category: (a, b) => a._category.localeCompare(b._category) || a._domain.localeCompare(b._domain),
   badges: (a, b) => badgeLabels(a).join(' ').localeCompare(badgeLabels(b).join(' ')),
   untouched: (a, b) => b._touched - a._touched,
 };
@@ -335,7 +392,7 @@ function render() {
     return;
   }
 
-  // Build ordered sections: [domain, items] per group, or a single [null, items].
+  // Build ordered sections: [group label, items] per group, or a single [null, items].
   let sections;
   if (state.sort === 'staleness') {
     // Flat list, most stale first; tabs with unknown staleness go last.
@@ -347,13 +404,17 @@ function render() {
     }
     sections = [[null, visible]];
   } else {
+    // Group by domain or by website category, whichever the sort toggle selects.
+    const groupKey = state.sort === 'category' ? (t) => t._category : (t) => t._domain;
     const groups = new Map();
     for (const t of visible) {
-      if (!groups.has(t._domain)) groups.set(t._domain, []);
-      groups.get(t._domain).push(t);
+      const key = groupKey(t);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(t);
     }
-    // Sorting by the Domain column orders the groups by name; other columns sort within groups.
-    const byName = state.colSort?.key === 'domain';
+    // Sorting by the column the groups use orders the groups by name; other columns
+    // sort the rows inside each group.
+    const byName = state.colSort?.key === state.sort;
     sections = [...groups].sort((a, b) => (byName
       ? state.colSort.dir * a[0].localeCompare(b[0])
       : b[1].length - a[1].length || a[0].localeCompare(b[0])));
@@ -366,14 +427,19 @@ function render() {
   renderTable(list, sections);
 }
 
-function groupHeader(domain, count, collapsed) {
+// Collapse state is kept per grouping, so a domain and a category sharing a name
+// don't collapse together.
+const collapseKey = (label) => `${state.sort}:${label}`;
+
+function groupHeader(label, count, collapsed) {
   const header = el('button', 'group-header');
   header.type = 'button';
   header.setAttribute('aria-expanded', String(!collapsed));
-  header.append(el('span', 'domain', domain), el('span', 'count', String(count)));
+  header.append(el('span', 'domain', label), el('span', 'count', String(count)));
   header.addEventListener('click', () => {
-    if (state.collapsed.has(domain)) state.collapsed.delete(domain);
-    else state.collapsed.add(domain);
+    const key = collapseKey(label);
+    if (state.collapsed.has(key)) state.collapsed.delete(key);
+    else state.collapsed.add(key);
     render();
   });
   return header;
@@ -384,6 +450,7 @@ const COLUMNS = [
   { cls: 'c-icon', label: '' },
   { cls: 'c-title', label: 'Title', key: 'title' },
   { cls: 'c-domain', label: 'Domain', key: 'domain' },
+  { cls: 'c-category', label: 'Category', key: 'category' },
   { cls: 'c-badges', label: 'Badges', key: 'badges' },
   { cls: 'c-untouched', label: 'Untouched', key: 'untouched' },
   { cls: 'c-actions', label: 'Actions' },
@@ -420,13 +487,13 @@ function renderTable(list, sections) {
   thead.append(headRow);
 
   const tbody = el('tbody');
-  for (const [domain, items] of sections) {
-    if (domain !== null) {
-      const collapsed = state.collapsed.has(domain);
+  for (const [label, items] of sections) {
+    if (label !== null) {
+      const collapsed = state.collapsed.has(collapseKey(label));
       const tr = el('tr', 'group-row');
       const td = el('td');
       td.colSpan = COLUMNS.length;
-      td.append(groupHeader(domain, items.length, collapsed));
+      td.append(groupHeader(label, items.length, collapsed));
       tr.append(td);
       tbody.append(tr);
       if (collapsed) continue;
@@ -539,6 +606,7 @@ function renderTableRow(t) {
     cell('c-icon', p.icon),
     cell('c-title', p.title),
     cell('c-domain', t._domain),
+    cell('c-category', t._category),
     cell('c-badges', p.badges),
     cell('c-untouched', untouchedShort(t)),
     cell('c-actions', p.actions, p.close),

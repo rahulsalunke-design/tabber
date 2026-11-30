@@ -102,6 +102,7 @@
   const ACTIONS = {
     'confirm-archive': () => click('#archive-stale'),
     'sort-staleness': () => click('[data-sort="staleness"]'),
+    'sort-category': () => click('[data-sort="category"]'),
     'sort-title': () => click('th.c-title .th-sort'),
   };
   window.addEventListener('load', () => {

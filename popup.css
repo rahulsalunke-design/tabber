@@ -257,8 +257,9 @@ body.dashboard .group-header { padding-left: 20px; }
 
 /* Fixed column widths; Title takes the remaining space. */
 .tab-table col.c-icon { width: 44px; }
-.tab-table col.c-domain { width: 220px; }
-.tab-table col.c-badges { width: 260px; }
+.tab-table col.c-domain { width: 210px; }
+.tab-table col.c-category { width: 120px; }
+.tab-table col.c-badges { width: 240px; }
 .tab-table col.c-untouched { width: 120px; }
 .tab-table col.c-actions { width: 170px; }
 
@@ -273,6 +274,7 @@ body.dashboard .group-header { padding-left: 20px; }
   border-bottom: 1px solid var(--border);
 }
 .tab-table .c-icon { padding-left: 20px; padding-right: 8px; }
+.tab-table td.c-category { color: var(--muted); }
 .tab-table .c-untouched {
   text-align: right;
   color: var(--muted);
