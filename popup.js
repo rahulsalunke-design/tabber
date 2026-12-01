@@ -18,4 +18,4 @@ async function openFullView() {
 
 $('#open-full').addEventListener('click', openFullView);
 
-initTabDebt({ closeOnActivate: true });
+initTabber({ closeOnActivate: true });

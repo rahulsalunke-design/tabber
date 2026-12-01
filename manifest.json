@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Tab Debt",
+  "name": "Tabber",
   "version": "1.0.0",
-  "description": "A read-only inventory of your open tabs, grouped by domain, with duplicate cleanup.",
+  "description": "See every open tab and how long it has been sitting there. Clear out the stale ones and the duplicates.",
   "permissions": ["tabs", "storage", "tabGroups", "bookmarks", "scripting"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Tab Debt",
+    "default_title": "Tabber",
     "default_popup": "popup.html"
   }
 }

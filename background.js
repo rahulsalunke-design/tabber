@@ -1,4 +1,4 @@
-// Tab Debt logger. Keeps chrome.storage.local "tabLog" keyed by tabId:
+// Tabber logger. Keeps chrome.storage.local "tabLog" keyed by tabId:
 //   { url, title, firstSeen, lastActivated, activationCount, openerTabId }
 // and "closedLog": an array of closed tabs, oldest first, capped at 2000:
 //   { url, title, firstSeen, lastActivated, activationCount, closedAt, tabId, openerTabId }
@@ -20,7 +20,7 @@ function mutate(fn, extraKeys = []) {
       const extra = fn(tabLog, data);
       await chrome.storage.local.set({ tabLog, ...extra });
     })
-    .catch((err) => console.error('Tab Debt: tabLog update failed', err));
+    .catch((err) => console.error('Tabber: tabLog update failed', err));
   return queue;
 }
 

@@ -1,10 +1,10 @@
-// Tab Debt shared logic, used by popup.html (stats, stalest tabs, quick actions)
-// and dashboard.html (the full table). Each page calls initTabDebt() once; parts a
+// Tabber shared logic, used by popup.html (stats, stalest tabs, quick actions)
+// and dashboard.html (the full table). Each page calls initTabber() once; parts a
 // page doesn't have (search, filters, the table, the stalest list) are skipped.
 
 const $ = (sel) => document.querySelector(sel);
 
-// Set by initTabDebt(). closeOnActivate: close this page after switching to a tab
+// Set by initTabber(). closeOnActivate: close this page after switching to a tab
 // (the popup does; the dashboard stays open).
 const options = { closeOnActivate: false };
 
@@ -208,23 +208,23 @@ async function closeTabs(victims) {
 
 let archiveFolder = null;
 
-// Find (or create, under Other Bookmarks) the "Tab Debt" bookmarks folder.
+// Find (or create, under Other Bookmarks) the "Tabber" bookmarks folder.
 async function archiveFolderId() {
   if (archiveFolder) return archiveFolder;
-  const hits = await chrome.bookmarks.search({ title: 'Tab Debt' });
+  const hits = await chrome.bookmarks.search({ title: 'Tabber' });
   const folder = hits.find((n) => !n.url);
-  archiveFolder = folder ? folder.id : (await chrome.bookmarks.create({ title: 'Tab Debt' })).id;
+  archiveFolder = folder ? folder.id : (await chrome.bookmarks.create({ title: 'Tabber' })).id;
   return archiveFolder;
 }
 
-// Bookmark each tab into the Tab Debt folder, then close ONLY the ones whose
+// Bookmark each tab into the Tabber folder, then close ONLY the ones whose
 // bookmark write succeeded. A failed bookmark leaves its tab open.
 async function archiveTabs(victims) {
   let folderId;
   try {
     folderId = await archiveFolderId();
   } catch {
-    showStatus('Could not open the "Tab Debt" bookmarks folder. Nothing was closed.');
+    showStatus('Could not open the "Tabber" bookmarks folder. Nothing was closed.');
     return;
   }
   const saved = [];
@@ -613,7 +613,7 @@ function rowParts(t) {
   }
   const archive = el('button', 'row-btn', 'Archive');
   archive.type = 'button';
-  archive.title = 'Bookmark into "Tab Debt", then close';
+  archive.title = 'Bookmark into "Tabber", then close';
   archive.addEventListener('click', (e) => {
     e.stopPropagation();
     archiveTabs([t]);
@@ -830,9 +830,21 @@ function archiveAllStale() {
   showConfirm($('#archive-stale'), 'Bookmark and close', victims, () => archiveTabs(victims));
 }
 
+// Name and version come from the manifest, so the heading can never drift from
+// what Chrome actually installed.
+function showBrand() {
+  const name = $('#app-name');
+  const version = $('#app-version');
+  if (!name && !version) return;
+  const manifest = chrome.runtime.getManifest();
+  if (name) name.textContent = manifest.name;
+  if (version) version.textContent = `v${manifest.version}`;
+}
+
 // Wire up whichever shared controls this page has, then load. Call once per page.
-function initTabDebt(opts = {}) {
+function initTabber(opts = {}) {
   Object.assign(options, opts);
+  showBrand();
 
   $('#search')?.addEventListener('input', (e) => {
     state.query = e.target.value;

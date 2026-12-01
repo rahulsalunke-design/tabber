@@ -75,7 +75,7 @@
     };
   });
   // The dashboard itself, which the extension leaves out of the list.
-  tabs.push({ id: 999, windowId: 1, url: 'chrome-extension://mock/dashboard.html', title: 'Tab Debt' });
+  tabs.push({ id: 999, windowId: 1, url: 'chrome-extension://mock/dashboard.html', title: 'Tabber' });
 
   const savedUrls = RAW.filter((r) => r[3] && r[3].saved).map((r) => ({ url: r[0], title: r[1] }));
 
@@ -100,7 +100,10 @@
     scripting: {
       executeScript: async ({ target }) => [{ result: nodesFor(target.tabId) }],
     },
-    runtime: { getURL: (p) => 'chrome-extension://mock/' + p },
+    runtime: {
+      getURL: (p) => 'chrome-extension://mock/' + p,
+      getManifest: () => ({ name: 'Tabber', version: '1.0.0' }),
+    },
     storage: { local: { get: async () => ({}), set: async () => {}, remove: async () => {} } },
     bookmarks: {
       getTree: async () => [{ id: '0', children: [{ id: '1', title: 'Bookmarks bar', children: savedUrls }] }],

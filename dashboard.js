@@ -1,7 +1,7 @@
 // Full-page view entry point: the primary surface, with the full tab table.
 // Shared logic lives in tabs-core.js.
 
-initTabDebt();
+initTabber();
 
 // Keep the table's sticky header row just below the sticky page header.
 const pageHeader = $('header');

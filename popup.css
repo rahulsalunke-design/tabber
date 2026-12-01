@@ -55,6 +55,19 @@ header {
   gap: 8px;
 }
 
+/* Product name and version, shown at the top of the full view. */
+.brand { display: flex; align-items: baseline; gap: 9px; }
+.brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+#app-version {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#app-version:empty { display: none; }
+
 #stats { font-weight: 600; }
 
 #status { color: var(--muted); }

@@ -30,6 +30,7 @@ row to the version log below.
 | v7 | Dashboard gains a Category column (Work, Dev, Docs, AI, Social, Media, News, Reference, Shopping, Finance, Search, Browser, Other) and a "By category" grouping next to By domain and By staleness. | [v7-category-column](v7-category-column/) |
 | v8 | Discarded tabs get a clearer **SLEEPING** badge (was DISCARDED) and its filter chip is renamed "Sleeping". Chrome gives extensions no per-tab memory figure, so this badge is the only memory signal there is: a sleeping tab has had its memory freed. Close button alignment fixed on rows without a Discard button. | [v8-sleeping-badge](v8-sleeping-badge/) |
 | v9 | Optional "Measure pages" button: with site access granted on the spot, it counts each page's DOM nodes (all frames) and fills in a Nodes column, sortable, with pages over 3,000 nodes picked out and an "i" on the header explaining what a node is. The column only appears once something is measured; sleeping and browser pages are skipped. | [v9-node-count](v9-node-count/) |
+| v10 | Renamed from Tab Debt to Tabber, which was already taken by another extension. The full view now opens with the name and version as a heading, both read from the manifest so they cannot drift from what Chrome installed. The Archive bookmarks folder and the store description changed with it. | [v10-rename-to-tabber](v10-rename-to-tabber/) |
 
 Versions before v6.1 were never saved separately, so they can't be screenshotted:
 the git history starts at v6.1.
@@ -66,3 +67,7 @@ Same set as v8, plus:
 | `dashboard-measured.png` | The Nodes column after clicking Measure pages |
 | `dashboard-heaviest-pages.png` | Flat table sorted by Nodes, heaviest first |
 | `dashboard-nodes-explained.png` | The "i" tooltip explaining nodes and what counts as heavy |
+
+## v10-rename-to-tabber
+
+Same set as v9, with the Tabber name and version heading at the top of every dashboard shot.
